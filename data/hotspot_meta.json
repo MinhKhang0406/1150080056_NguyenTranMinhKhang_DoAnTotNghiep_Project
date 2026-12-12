@@ -1,0 +1,18 @@
+{
+  "created": "2026-12-09T09:15:49Z",
+  "value": "anom",
+  "weights": "knn",
+  "k": 12,
+  "radius_km": 3.0,
+  "min_obs": 8,
+  "min_cover_frac": 0.4,
+  "n_points": 3776,
+  "n_dates_used": 16,
+  "date_range": [
+    "2019-01-19",
+    "2026-01-22"
+  ],
+  "fdr": "Benjamini-Hochberg",
+  "class_levels": "p_FDR < 0.10 / 0.05 / 0.01 -> 90 / 95 / 99%",
+  "note": "Nóng/lạnh là tương đối so với mặt bằng chung của vùng; LST bề mặt ~10h30, không phải nhiệt độ không khí; không phải rủi ro nhiệt."
+}

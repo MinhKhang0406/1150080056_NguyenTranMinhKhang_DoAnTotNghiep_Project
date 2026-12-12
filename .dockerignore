@@ -1,0 +1,11 @@
+# .dockerignore gốc — dùng cho docker/Dockerfile.pipeline (context = thư mục gốc dự án)
+.git
+.github
+backend
+frontend
+tests
+data
+sql
+**/__pycache__
+.pytest_cache
+*.zip

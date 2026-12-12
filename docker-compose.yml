@@ -1,0 +1,88 @@
+# docker-compose.yml — chạy cả hệ thống bằng 1 lệnh:   docker compose up -d db backend frontend   (hoặc: make up)
+#   Web:      http://localhost:8080          Backend:  http://localhost:3000/api/docs (Swagger)
+#   CSDL:     localhost:5432 (PostGIS)       Pipeline: docker compose run --rm pipeline --mode update   (profile "pipeline")
+#   Tiles:    docker compose --profile tiles up -d martin  ->  http://localhost:3001  (thử nghiệm, xem sql/martin.yaml)
+# Mật khẩu CSDL lấy từ biến POSTGRES_PASSWORD (đặt trong file .env cạnh file này; KHÔNG commit .env). Mặc định chỉ dành cho máy cá nhân.
+# ⚠️ Chưa chạy thật được trong sandbox (Docker Hub bị chặn) — cú pháp đã kiểm bằng `docker compose config`.
+name: lst-webgis
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_locally}
+      POSTGRES_DB: lst
+    ports:
+      - "127.0.0.1:5433:5432"       # chỉ mở cho chính máy này
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d lst"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      LST_DB_URL: postgresql://postgres:${POSTGRES_PASSWORD:-change_me_locally}@db:5432/lst
+      PORT: "3000"
+      # Địa chỉ web được phép gọi API (CORS). Đổi khi triển khai tên miền thật.
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080}
+      # Khoá ký token đăng nhập (đặt trong file .env cạnh docker-compose.yml, >= 16 ký tự)
+      JWT_SECRET: ${JWT_SECRET:-}
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Địa chỉ backend MÀ TRÌNH DUYỆT truy cập được (được đóng cứng vào bản build)
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  # Đường ống dữ liệu (không chạy cùng `up`): docker compose run --rm pipeline --mode update --project <GEE_PROJECT>
+  pipeline:
+    profiles: ["pipeline"]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.pipeline
+    environment:
+      LST_DB_URL: postgresql://postgres:${POSTGRES_PASSWORD:-change_me_locally}@db:5432/lst
+      GEE_PROJECT: ${GEE_PROJECT:-}
+      GEE_SERVICE_ACCOUNT_KEY: ${GEE_SERVICE_ACCOUNT_KEY:-}
+    volumes:
+      - ./data:/app/data
+      # Mount thư mục credentials từ máy host vào container
+      - ${USERPROFILE}/.config/earthengine:/root/.config/earthengine
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # (thử nghiệm) vector tiles ô vuông từ hàm forecast_cells_tile — cần chạy sql/postgis_square_grid.sql trước
+  martin:
+    profiles: ["tiles"]
+    image: ghcr.io/maplibre/martin:latest
+    command: ["--config", "/config/martin.yaml"]
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-change_me_locally}@db:5432/lst
+    volumes:
+      - ./sql/martin.yaml:/config/martin.yaml:ro
+    ports:
+      - "3001:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

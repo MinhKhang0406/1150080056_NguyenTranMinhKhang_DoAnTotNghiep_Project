@@ -1,0 +1,36 @@
+# docker/Dockerfile.pipeline — đóng gói ĐƯỜNG ỐNG DỮ LIỆU (scripts/ + run_all.py) để chạy tái lập được ở bất kỳ máy nào.
+#   docker build -f docker/Dockerfile.pipeline -t lst-pipeline .
+#   docker run --rm -v "$PWD/data:/app/data" -e LST_DB_URL -e GEE_PROJECT -e GEE_SERVICE_ACCOUNT_KEY lst-pipeline --mode update
+# ENTRYPOINT là run_all.py nên mọi cờ của nó dùng được (--list, --dry_run, --offline, --only 22,23 …).
+# ⚠️ Chưa build thử được trong sandbox (Docker Hub bị chặn) — Dockerfile đã qua kiểm cú pháp.
+FROM python:3.12-slim
+
+# libgomp1: XGBoost/LightGBM/CatBoost cần OpenMP runtime; slim không có sẵn.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libgomp1 \
+ && rm -rf /var/lib/apt/lists/*
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONIOENCODING=utf-8 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONPATH=/app/ci
+
+WORKDIR /app
+
+# Cài thư viện trước để Docker cache lớp này khi chỉ sửa mã.
+COPY scripts/requirements.txt scripts/requirements_nangcap.txt /tmp/req/
+RUN pip install -r /tmp/req/requirements.txt -r /tmp/req/requirements_nangcap.txt
+
+COPY scripts/ /app/scripts/
+COPY ci/ /app/ci/
+
+# data/ gắn từ ngoài vào (-v) để giữ cache + mô hình + lưới dự báo giữa các lần chạy
+VOLUME ["/app/data"]
+
+# Chạy bằng người dùng thường, không phải root
+RUN useradd --create-home --uid 10001 app && mkdir -p /app/data && chown -R app:app /app
+USER app
+
+ENTRYPOINT ["python", "/app/scripts/run_all.py"]
+CMD ["--mode", "update"]

@@ -1,0 +1,81 @@
+{
+  "created": "2026-12-09T01:56:33Z",
+  "disclaimer": "KỊCH BẢN dựa trên mô hình thống kê (học tương quan), KHÔNG phải quan hệ nhân quả và không phải dự báo tác động của một chính sách cụ thể. A: chỉ đổi NDVI/NDBI/NDWI, giữ LST_t. B: đổi thêm LST_t theo quan hệ cắt ngang trong quận-ngày (tương quan). Khoảng giữa A và B không phải khoảng tin cậy.",
+  "base": "grid",
+  "date_t": "2026-11-22",
+  "delta_t": [
+    8.0
+  ],
+  "scope": "urban",
+  "districts": null,
+  "frac": 1.0,
+  "n_points_affected": 186,
+  "hold_ndwi": false,
+  "relations": {
+    "gamma_b": -0.37658432651947726,
+    "gamma_w": -0.8718623134539916,
+    "beta": [
+      -9.161800975730332,
+      10.892722008420193,
+      -11.573687434546423
+    ],
+    "n_obs": 50684,
+    "n_dates": 51,
+    "n_boot": 300,
+    "gamma_b_ci": [
+      -0.41467970744347177,
+      -0.3461507379551338
+    ],
+    "gamma_w_ci": [
+      -0.8825557288655594,
+      -0.8609453728370525
+    ]
+  },
+  "train_ranges_005_995": {
+    "LST_t": [
+      26.408722330400042,
+      47.86267682479999
+    ],
+    "NDVI": [
+      -0.4252064868583161,
+      0.8777100527498043
+    ],
+    "NDBI": [
+      -0.4588881345192025,
+      0.26552395636433207
+    ],
+    "NDWI": [
+      -0.763937510486425,
+      0.47848345301099915
+    ]
+  },
+  "models": {
+    "CatBoost|delta:base": {
+      "model_file": "best_model_v2.pkl",
+      "val_rmse": 2.4175125699937756,
+      "n_trees": 13
+    }
+  },
+  "dose_scenario": "vua",
+  "dose_multipliers": [
+    0.0,
+    0.25,
+    0.5,
+    0.75,
+    1.0,
+    1.5,
+    2.0,
+    3.0
+  ],
+  "monotone_checks": {
+    "CatBoost|delta:base|delta_t=8|A": {
+      "non_increasing": true,
+      "end_value": 0.0
+    },
+    "CatBoost|delta:base|delta_t=8|B": {
+      "non_increasing": true,
+      "end_value": -0.9253142512452208
+    }
+  },
+  "warning": "RMSE Validation của mô hình thường lớn hơn nhiều thay đổi do kịch bản; độ nhạy của mô hình với NDVI chưa được kiểm chứng bằng thí nghiệm."
+}

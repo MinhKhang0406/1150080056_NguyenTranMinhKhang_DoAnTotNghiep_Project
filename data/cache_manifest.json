@@ -1,0 +1,28 @@
+{
+  "lst": {
+    "frame_hash": "284340205c09",
+    "zscore_threshold": 3.0,
+    "focal_radius_px": 2,
+    "apply_zscore": true,
+    "max_st_unc_k": 3.0,
+    "scale": 30,
+    "crs": "EPSG:32648"
+  },
+  "feat": {
+    "frame_hash": "284340205c09",
+    "s2_back_days": 3,
+    "s2_fwd_days_requested": 0,
+    "era5_window_min": 60,
+    "s2_prob_thr": 40.0,
+    "s2_scl_mask": true,
+    "lst": {
+      "frame_hash": "284340205c09",
+      "zscore_threshold": 3.0,
+      "focal_radius_px": 2,
+      "apply_zscore": true,
+      "max_st_unc_k": 3.0,
+      "scale": 30,
+      "crs": "EPSG:32648"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# Môi trường để CHẠY TEST + đường ống cập nhật (CI dùng đúng file này):  pip install -r requirements-dev.txt
+-r scripts/requirements.txt
+-r scripts/requirements_nangcap.txt
+pytest>=8.0
+# tuỳ chọn: đối chiếu Mann-Kendall với thư viện độc lập trong tests/test_urban_utils.py
+pymannkendall>=1.4
+pyyaml>=6.0

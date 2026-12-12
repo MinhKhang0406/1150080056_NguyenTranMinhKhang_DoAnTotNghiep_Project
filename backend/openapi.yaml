@@ -1,0 +1,849 @@
+openapi: 3.1.0
+info:
+  title: API WebGIS dự báo nhiệt độ bề mặt đất (LST) và đảo nhiệt đô thị — TP.HCM
+  version: 1.0.0
+  description: |
+    Backend Express đọc các bảng PostgreSQL/PostGIS do pipeline Python (`scripts/`) đẩy lên. **Chỉ có các GET** — API không ghi gì vào CSDL.
+
+    Quy ước chung
+    * Thành công: `{ "status": "success", ... }`.
+    * Chưa chạy script tương ứng: **404** `{ "status": "missing", "table", "hint" }`; không có bản ghi khớp: **404** `{ "status": "not_found", "hint" }`.
+    * Tham số sai: **400** `{ "status": "error", "error" }`. Lỗi khác: **500** (không lộ chi tiết).
+    * Bảng điểm trả dạng gọn `{ columns, rows, n }`: `rows[i][j]` ứng với `columns[j]`. Cột DATE là chuỗi `YYYY-MM-DD`.
+    * Mọi phản hồi được nén gzip; `/api/forecast/*` cho phép lưu đệm 5 phút (dữ liệu chỉ đổi khi chạy lại pipeline).
+    * Giới hạn: 100 request/15 phút cho `/api/lst-data`, `/api/boundary`; 300 cho `/api/urban/*`, `/api/health`, `/api/meta`...; 900 cho `/api/forecast/*`.
+    * Kịch bản phủ xanh (`/api/urban/scenario*`) là **kịch bản thống kê, không phải quan hệ nhân quả**; SHAP giải thích mô hình, không phải nhân quả ngoài đời thực.
+  license:
+    name: Đồ án tốt nghiệp (mục đích học thuật)
+servers:
+  - url: http://localhost:3000
+    description: Máy phát triển (npm start trong backend/)
+tags:
+  - name: system
+    description: Sức khoẻ, trạng thái dữ liệu, huy hiệu, tài liệu
+  - name: lst
+    description: Dữ liệu dự báo và ranh giới (bản gốc)
+  - name: forecast
+    description: Nhóm 3 — slider thời gian + δt, bất định, SHAP, tự kiểm chứng
+  - name: urban
+    description: Nhóm 2 — phân tích đô thị
+
+components:
+  parameters:
+    DateT:
+      name: date_t
+      in: query
+      description: Ngày phát hành lưới dự báo (YYYY-MM-DD). Bỏ trống = lần mới nhất.
+      schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' }
+      example: '2026-10-30'
+    DeltaT:
+      name: delta_t
+      in: query
+      description: Khoảng dự báo (ngày). Không có đúng giá trị này trong lưới thì lấy giá trị gần nhất; bỏ trống = nhỏ nhất.
+      schema: { type: number, minimum: 0, maximum: 365 }
+      example: 8
+    DateObs:
+      name: date_obs
+      in: query
+      description: Ngày ảnh Landsat dùng để đối chiếu (YYYY-MM-DD). Bỏ trống = mới nhất.
+      schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' }
+    VerifSource:
+      name: source
+      in: query
+      description: "`stored` = dự báo đã công bố; `rematched` = mô hình chạy lại với δt thật; `all` = ưu tiên stored."
+      schema: { type: string, enum: [all, stored, rematched], default: all }
+    Scope:
+      name: scope
+      in: query
+      schema: { type: string, enum: [all, dry, rainy], default: all }
+    Metric:
+      name: metric
+      in: query
+      schema: { type: string, enum: [dT_all, dT_urban], default: dT_all }
+  responses:
+    Missing:
+      description: Chưa có bảng (chưa chạy script tương ứng) hoặc không có bản ghi khớp
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/MissingTable'
+              - $ref: '#/components/schemas/NotFound'
+    BadRequest:
+      description: Tham số không hợp lệ
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ServerError:
+      description: Lỗi máy chủ
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [status, error]
+      properties:
+        status: { const: error }
+        error: { type: string }
+    MissingTable:
+      type: object
+      required: [status, hint]
+      properties:
+        status: { const: missing }
+        table: { type: [string, 'null'] }
+        hint: { type: string }
+    NotFound:
+      type: object
+      required: [status, hint]
+      properties:
+        status: { const: not_found }
+        hint: { type: string }
+    CompactTable:
+      type: object
+      description: Bảng gọn — `rows[i][j]` ứng với `columns[j]`.
+      required: [columns, rows, n]
+      properties:
+        columns: { type: array, items: { type: string } }
+        rows:
+          type: array
+          items: { type: array }
+        n: { type: integer, minimum: 0 }
+    Health:
+      type: object
+      required: [status, db]
+      properties:
+        status: { type: string, enum: [ok, degraded] }
+        db: { type: boolean }
+        uptime_s: { type: integer }
+    PipelineStatus:
+      type: object
+      description: Một dòng `pipeline_status` (script 24) + tuổi dữ liệu tính lúc gọi.
+      required: [observed_until, latest_forecast_t, data_age_days, freshness]
+      properties:
+        observed_until: { type: [string, 'null'], description: Ngày ảnh Landsat hợp lệ mới nhất đã có trong hệ thống }
+        latest_forecast_t: { type: [string, 'null'] }
+        n_forecast_runs: { type: [integer, 'null'] }
+        n_cells: { type: [integer, 'null'] }
+        n_cells_with_data: { type: [integer, 'null'] }
+        deltas: { type: [string, 'null'], description: 'Các δt của lưới mới nhất, phân tách phẩy' }
+        cell_size_m: { type: [number, 'null'] }
+        model_v2: { type: [string, 'null'] }
+        latest_obs_date: { type: [string, 'null'], description: Ngày ảnh mới nhất đã dùng để kiểm chứng }
+        n_verified_pairs: { type: [integer, 'null'] }
+        rolling_rmse: { type: [number, 'null'] }
+        reference_rmse: { type: [number, 'null'] }
+        drift_status: { type: [string, 'null'], enum: [insufficient, ok, watch, retrain, null] }
+        retrain_recommended: { type: [boolean, 'null'] }
+        n_pending_runs: { type: [integer, 'null'] }
+        git_sha: { type: [string, 'null'] }
+        run_at: { type: [string, 'null'] }
+        run_source: { type: [string, 'null'] }
+        data_age_days: { type: [integer, 'null'] }
+        freshness: { type: string, enum: [fresh, stale, old, unknown] }
+    VerifiedRef:
+      type: object
+      properties:
+        date_obs: { type: string }
+        delta_actual: { type: [number, 'null'] }
+        source: { type: string, enum: [stored, rematched] }
+        obs_rank: { type: [integer, 'null'] }
+        rmse: { type: [number, 'null'] }
+        n: { type: [integer, 'null'] }
+    ForecastRun:
+      type: object
+      required: [date_t, n_cells, n_with_data, deltas, verified, has_shap]
+      properties:
+        date_t: { type: string }
+        n_cells: { type: integer }
+        n_with_data: { type: integer }
+        deltas: { type: array, items: { type: number } }
+        model_v2: { type: [string, 'null'] }
+        interval_method: { type: [string, 'null'] }
+        interval_coverage: { type: [number, 'null'] }
+        verified: { type: array, items: { $ref: '#/components/schemas/VerifiedRef' } }
+        has_shap: { type: boolean }
+    ForecastRuns:
+      type: object
+      required: [status, runs, latest]
+      properties:
+        status: { const: success }
+        runs: { type: array, items: { $ref: '#/components/schemas/ForecastRun' } }
+        latest: { type: [string, 'null'] }
+        cell_size_m: { type: [number, 'null'], description: Cạnh ô lưới (m) — vẽ ô vuông }
+    ForecastPoints:
+      description: |
+        `columns` = point_id, lon, lat, ADM2_NAME, has_data, reason, LST_t, pred, lo, hi, oor.
+        `pred` = LST dự báo v2 (°C); `lo`/`hi` = khoảng tin cậy; `oor` = δt nằm ngoài miền đã học; `has_data=false` = ô không có dữ liệu (`reason`).
+      allOf:
+        - $ref: '#/components/schemas/CompactTable'
+        - type: object
+          required: [status, used]
+          properties:
+            status: { const: success }
+            used:
+              type: object
+              required: [date_t, delta_t]
+              properties:
+                date_t: { type: string }
+                delta_t: { type: number }
+                date_forecast: { type: string }
+            requested:
+              type: object
+              properties:
+                date_t: { type: [string, 'null'] }
+                delta_t: { type: [number, 'null'] }
+            model: { type: [string, 'null'] }
+            interval_method: { type: [string, 'null'] }
+            interval_coverage: { type: [number, 'null'] }
+            reasons:
+              type: object
+              description: Số ô không có dữ liệu theo lý do (no_lst_t, no_s2, ...)
+              additionalProperties: { type: integer }
+    ShapFeature:
+      type: object
+      required: [name, label, phi]
+      properties:
+        name: { type: string }
+        label: { type: string }
+        unit: { type: [string, 'null'] }
+        group: { type: [string, 'null'] }
+        value: { type: [number, 'null'], description: Giá trị đặc trưng của ô }
+        mean_value: { type: [number, 'null'], description: Trung bình toàn vùng cùng lần chạy }
+        phi: { type: [number, 'null'], description: 'Đóng góp SHAP (°C), dương = đẩy nóng hơn điểm xuất phát' }
+        mean_phi: { type: [number, 'null'], description: 'Đóng góp SHAP trung bình trên mọi ô của lần chạy; phi − mean_phi = vì sao ô này nóng/mát hơn ô trung bình' }
+        mean_abs_phi: { type: [number, 'null'] }
+    ShapResponse:
+      type: object
+      required: [status, point, base_value, features, groups, meta]
+      properties:
+        status: { const: success }
+        point:
+          type: object
+          required: [point_id, date_t, delta_t]
+          properties:
+            point_id: { type: integer }
+            lon: { type: [number, 'null'] }
+            lat: { type: [number, 'null'] }
+            ADM1_NAME: { type: [string, 'null'] }
+            ADM2_NAME: { type: [string, 'null'] }
+            date_t: { type: string }
+            delta_t: { type: number }
+            date_forecast: { type: [string, 'null'] }
+            pred: { type: [number, 'null'] }
+            lo: { type: [number, 'null'] }
+            hi: { type: [number, 'null'] }
+            LST_t: { type: [number, 'null'] }
+        base_value: { type: [number, 'null'], description: 'Điểm xuất phát (°C): LST dự báo = base_value + Σ phi' }
+        pred_check: { type: [number, 'null'] }
+        features: { type: array, items: { $ref: '#/components/schemas/ShapFeature' } }
+        groups:
+          type: array
+          items:
+            type: object
+            required: [name, phi]
+            properties:
+              name: { type: string }
+              phi: { type: [number, 'null'] }
+        meta:
+          type: object
+          properties:
+            model: { type: [string, 'null'] }
+            base_kind: { type: [string, 'null'], enum: [absolute, delta, anomaly, null] }
+            base_kind_text: { type: [string, 'null'] }
+            note: { type: [string, 'null'] }
+            max_additivity_error: { type: [number, 'null'] }
+    VerificationSummary:
+      type: object
+      required: [status, meta, runs, rolling]
+      properties:
+        status: { const: success }
+        meta:
+          type: object
+          properties:
+            model: { type: [string, 'null'] }
+            reference_rmse: { type: [number, 'null'], description: RMSE lúc kiểm thử (kịch bản theo thời gian) }
+            window: { type: [integer, 'null'] }
+            max_rank: { type: [integer, 'null'] }
+            latest_forecast_t: { type: [string, 'null'] }
+            latest_obs_date: { type: [string, 'null'] }
+            n_verified_pairs: { type: [integer, 'null'] }
+            drift:
+              type: object
+              required: [status, retrain_recommended]
+              properties:
+                status: { type: string, enum: [insufficient, ok, watch, retrain] }
+                ratio_vs_reference: { type: [number, 'null'] }
+                beats_persistence: { type: [boolean, 'null'] }
+                rolling_rmse: { type: [number, 'null'] }
+                n_runs: { type: [integer, 'null'] }
+                retrain_recommended: { type: boolean }
+            pending:
+              type: array
+              items:
+                type: object
+                properties:
+                  date_t: { type: string }
+                  status: { type: string, enum: [waiting, unverified, expired] }
+                  earliest_check: { type: [string, 'null'] }
+        runs:
+          type: array
+          description: Mọi cặp (t, t') đã xử lý kể cả bị bỏ (`status` ≠ verified; `msg` nêu lý do)
+          items:
+            type: object
+            required: [date_t, date_obs, source, status]
+            properties:
+              date_t: { type: string }
+              date_obs: { type: string }
+              source: { type: string, enum: [stored, rematched] }
+              status: { type: string, enum: [verified, skipped_low_obs, no_obs, grid_mismatch, no_forecast] }
+              msg: { type: [string, 'null'] }
+              delta_actual: { type: [number, 'null'] }
+              obs_rank: { type: [integer, 'null'] }
+              n_forecast: { type: [integer, 'null'] }
+              n_verified: { type: [integer, 'null'] }
+              rmse: { type: [number, 'null'] }
+              mae: { type: [number, 'null'] }
+              bias: { type: [number, 'null'], description: 'dự báo − quan sát (°C)' }
+              r2: { type: [number, 'null'] }
+              coverage: { type: [number, 'null'], description: Độ phủ khoảng tin cậy thực tế }
+              nominal_coverage: { type: [number, 'null'] }
+              mean_width: { type: [number, 'null'] }
+              rmse_persistence: { type: [number, 'null'] }
+              rmse_climatology: { type: [number, 'null'] }
+              skill_vs_persistence: { type: [number, 'null'] }
+              skill_vs_climatology: { type: [number, 'null'] }
+        rolling:
+          type: array
+          description: Chuỗi tiêu đề (ngày hợp lệ kế tiếp, obs_rank = 1) kèm RMSE cuộn / tích lũy
+          items:
+            type: object
+            required: [date_t, date_obs, rmse, rolling_rmse]
+            properties:
+              date_t: { type: string }
+              date_obs: { type: string }
+              source: { type: string }
+              delta_actual: { type: [number, 'null'] }
+              n_verified: { type: [integer, 'null'] }
+              rmse: { type: [number, 'null'] }
+              rolling_rmse: { type: [number, 'null'] }
+              rolling_rmse_persistence: { type: [number, 'null'] }
+              rolling_rmse_climatology: { type: [number, 'null'] }
+              rolling_coverage: { type: [number, 'null'] }
+              cum_rmse: { type: [number, 'null'] }
+              n_runs_in_window: { type: [integer, 'null'] }
+              coverage: { type: [number, 'null'] }
+              nominal_coverage: { type: [number, 'null'] }
+    VerifPair:
+      type: object
+      required: [date_t, date_obs, source]
+      properties:
+        date_t: { type: string }
+        date_obs: { type: string }
+        source: { type: string, enum: [stored, rematched] }
+        delta_actual: { type: [number, 'null'] }
+        n: { type: [integer, 'null'] }
+        obs_rank: { type: [integer, 'null'] }
+        rmse: { type: [number, 'null'] }
+        coverage: { type: [number, 'null'] }
+
+paths:
+  /api/health:
+    get:
+      tags: [system]
+      summary: Kiểm tra sống + kết nối CSDL
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } }
+        '503':
+          description: Không kết nối được CSDL
+          content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } }
+  /api/meta:
+    get:
+      tags: [system]
+      summary: Trạng thái dữ liệu (cho huy hiệu "dữ liệu cập nhật tới…")
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, data]
+                properties:
+                  status: { const: success }
+                  data: { $ref: '#/components/schemas/PipelineStatus' }
+        '404': { $ref: '#/components/responses/Missing' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/badge/data-updated.svg:
+    get:
+      tags: [system]
+      summary: Huy hiệu SVG "dữ liệu cập nhật" (xanh ≤10 ngày, vàng ≤21 ngày, đỏ cũ hơn)
+      responses:
+        '200':
+          description: SVG
+          content: { image/svg+xml: { schema: { type: string } } }
+  /api/openapi.json:
+    get:
+      tags: [system]
+      summary: Đặc tả này dưới dạng JSON
+      responses:
+        '200':
+          description: OpenAPI 3.1
+          content: { application/json: { schema: { type: object } } }
+  /api/docs:
+    get:
+      tags: [system]
+      summary: Giao diện Swagger UI
+      responses:
+        '200':
+          description: HTML
+          content: { text/html: { schema: { type: string } } }
+
+  /api/lst-data:
+    get:
+      tags: [lst]
+      summary: Dự báo LST trên tập điểm kiểm thử (bảng lst_predictions)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, total_points, data]
+                properties:
+                  status: { const: success }
+                  total_points: { type: integer }
+                  data: { type: array, items: { type: object, additionalProperties: true } }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/boundary:
+    get:
+      tags: [lst]
+      summary: Ranh giới hành chính (GeoJSON, cần PostGIS và bảng admin_boundaries)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, data]
+                properties:
+                  status: { const: success }
+                  data: { type: object, description: GeoJSON FeatureCollection }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/forecast/runs:
+    get:
+      tags: [forecast]
+      summary: Các lần phát hành lưới dự báo (trục của time slider) + δt có sẵn + kết quả kiểm chứng
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/ForecastRuns' } } }
+        '404': { $ref: '#/components/responses/Missing' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/forecast/points:
+    get:
+      tags: [forecast]
+      summary: Ô lưới của một lần chạy + một δt (dự báo, khoảng tin cậy, ô không có dữ liệu)
+      parameters:
+        - $ref: '#/components/parameters/DateT'
+        - $ref: '#/components/parameters/DeltaT'
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/ForecastPoints' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/Missing' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/forecast/shap:
+    get:
+      tags: [forecast]
+      summary: SHAP của một ô — "vì sao ô này nóng"
+      parameters:
+        - name: point_id
+          in: query
+          required: true
+          schema: { type: integer, minimum: 0 }
+        - $ref: '#/components/parameters/DateT'
+        - $ref: '#/components/parameters/DeltaT'
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/ShapResponse' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/Missing' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/forecast/shap/summary:
+    get:
+      tags: [forecast]
+      summary: Độ quan trọng cục bộ của đặc trưng (TB |φ|) cho cả lần chạy
+      parameters:
+        - $ref: '#/components/parameters/DateT'
+        - $ref: '#/components/parameters/DeltaT'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, used, data]
+                properties:
+                  status: { const: success }
+                  used: { type: object, properties: { date_t: { type: string }, delta_t: { type: number } } }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        feature: { type: string }
+                        label: { type: string }
+                        mean_value: { type: number }
+                        mean_phi: { type: number }
+                        mean_abs_phi: { type: number }
+                        n: { type: integer }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/Missing' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/forecast/verification/summary:
+    get:
+      tags: [forecast]
+      summary: Tự kiểm chứng — mọi lần đối chiếu dự báo vs LST Landsat thật + RMSE chạy theo thời gian + cờ xuống cấp
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/VerificationSummary' } } }
+        '404': { $ref: '#/components/responses/Missing' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/forecast/verification/pairs:
+    get:
+      tags: [forecast]
+      summary: Các cặp (t, t') còn dữ liệu sai số theo ô
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, pairs]
+                properties:
+                  status: { const: success }
+                  pairs: { type: array, items: { $ref: '#/components/schemas/VerifPair' } }
+        '404': { $ref: '#/components/responses/Missing' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/forecast/verification/cells:
+    get:
+      tags: [forecast]
+      summary: Sai số thật từng ô của một cặp (bản đồ sai số)
+      description: |
+        `columns` = point_id, lon, lat, ADM2_NAME, LST_t, LST_pred, LST_lo, LST_hi, LST_obs, error, in_interval.
+        `error` = dự báo − quan sát (°C); `in_interval` = 1/0 (quan sát nằm trong/ngoài khoảng tin cậy).
+      parameters:
+        - $ref: '#/components/parameters/DateT'
+        - $ref: '#/components/parameters/DateObs'
+        - $ref: '#/components/parameters/VerifSource'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/CompactTable'
+                  - type: object
+                    required: [status, used]
+                    properties:
+                      status: { const: success }
+                      used: { $ref: '#/components/schemas/VerifPair' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/Missing' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/forecast/verification/districts:
+    get:
+      tags: [forecast]
+      summary: Sai số theo quận/huyện của một cặp
+      parameters:
+        - $ref: '#/components/parameters/DateT'
+        - $ref: '#/components/parameters/DateObs'
+        - $ref: '#/components/parameters/VerifSource'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, used, data]
+                properties:
+                  status: { const: success }
+                  used: { type: object }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        ADM1_NAME: { type: [string, 'null'] }
+                        ADM2_NAME: { type: [string, 'null'] }
+                        n: { type: integer }
+                        rmse: { type: [number, 'null'] }
+                        mae: { type: [number, 'null'] }
+                        bias: { type: [number, 'null'] }
+                        coverage: { type: [number, 'null'] }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/Missing' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/forecast/tiles/{z}/{x}/{y}.pbf:
+    get:
+      tags: [forecast]
+      summary: (Tuỳ chọn, cần PostGIS ≥ 3.0) Vector tile Mapbox của các ô vuông dự báo
+      description: Layer `cells`, id đối tượng = point_id, thuộc tính pred, lo, hi, has_data. Đã thử với PostGIS 3.4 — trả 200 và giải mã được. Trả 501 khi CSDL không có PostGIS/cột geometry, 204 khi tile trống.
+      parameters:
+        - { name: z, in: path, required: true, schema: { type: integer, minimum: 0, maximum: 22 } }
+        - { name: x, in: path, required: true, schema: { type: integer, minimum: 0 } }
+        - { name: y, in: path, required: true, schema: { type: integer, minimum: 0 } }
+        - $ref: '#/components/parameters/DateT'
+        - $ref: '#/components/parameters/DeltaT'
+      responses:
+        '200':
+          description: Tile
+          content: { application/vnd.mapbox-vector-tile: { schema: { type: string, format: binary } } }
+        '204': { description: Tile trống }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/Missing' }
+        '501':
+          description: Không có PostGIS
+          content: { application/json: { schema: { type: object, properties: { status: { const: unsupported }, hint: { type: string } } } } }
+
+  /api/urban/status:
+    get:
+      tags: [urban]
+      summary: Nhóm nào của phân tích đô thị đã có bảng
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, groups]
+                properties:
+                  status: { const: success }
+                  groups: { type: object, additionalProperties: { type: boolean } }
+                  missing: { type: object, additionalProperties: { type: array, items: { type: string } } }
+                  optional: { type: object, additionalProperties: { type: boolean } }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/urban/hotspot/points:
+    get:
+      tags: [urban]
+      summary: Điểm nóng/lạnh Getis-Ord Gi* (FDR)
+      parameters:
+        - name: layer
+          in: query
+          schema: { type: string, enum: [mean, forecast, date], default: mean }
+        - $ref: '#/components/parameters/Scope'
+        - name: date
+          in: query
+          schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/CompactTable'
+                  - type: object
+                    properties:
+                      status: { const: success }
+                      layer: { type: string }
+                      used: { type: [string, 'null'] }
+        '404': { $ref: '#/components/responses/Missing' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/urban/hotspot/districts:
+    get:
+      tags: [urban]
+      summary: Xếp hạng quận theo tỉ lệ ô nóng
+      parameters: [{ $ref: '#/components/parameters/Scope' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { const: success }
+                  scope: { type: string }
+                  data: { type: array, items: { type: object, additionalProperties: true } }
+        '404': { $ref: '#/components/responses/Missing' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/urban/hotspot/dates:
+    get:
+      tags: [urban]
+      summary: Các ngày có Gi* + tóm tắt theo ngày
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { const: success }
+                  meta: { type: [object, 'null'], additionalProperties: true }
+                  summary: { type: array, items: { type: object, additionalProperties: true } }
+                  observed_dates: { type: array, items: { type: string } }
+                  forecast_dates: { type: array, items: { type: string } }
+        '404': { $ref: '#/components/responses/Missing' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/urban/suhii/trend:
+    get:
+      tags: [urban]
+      summary: Xu hướng SUHII toàn vùng (Mann-Kendall/Theil-Sen)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { const: success }
+                  series: { type: array, items: { type: object, additionalProperties: true } }
+                  annual: { type: array, items: { type: object, additionalProperties: true } }
+                  summary: { type: array, items: { type: object, additionalProperties: true } }
+        '404': { $ref: '#/components/responses/Missing' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/urban/suhii/districts:
+    get:
+      tags: [urban]
+      summary: Xu hướng SUHII theo quận + xếp hạng
+      parameters: [{ $ref: '#/components/parameters/Metric' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { const: success }
+                  metric: { type: string }
+                  data: { type: array, items: { type: object, additionalProperties: true } }
+        '404': { $ref: '#/components/responses/Missing' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/urban/suhii/district-series:
+    get:
+      tags: [urban]
+      summary: Chuỗi SUHII theo tháng của một quận
+      parameters:
+        - $ref: '#/components/parameters/Metric'
+        - { name: district, in: query, required: true, schema: { type: string, maxLength: 120 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { const: success }
+                  metric: { type: string }
+                  district: { type: string }
+                  data: { type: array, items: { type: object, additionalProperties: true } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/Missing' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/urban/scenario:
+    get:
+      tags: [urban]
+      summary: Kịch bản phủ xanh — tóm tắt (KỊCH BẢN THỐNG KÊ, KHÔNG PHẢI QUAN HỆ NHÂN QUẢ)
+      responses:
+        '200':
+          description: OK (luôn kèm `disclaimer`)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, disclaimer]
+                properties:
+                  status: { const: success }
+                  disclaimer: { type: string }
+                  meta: { type: object, additionalProperties: true }
+                  scenarios: { type: array, items: { type: object, additionalProperties: true } }
+                  models: { type: array, items: { type: string } }
+                  delta_ts: { type: array, items: { type: number } }
+                  summary: { type: array, items: { type: object, additionalProperties: true } }
+                  dose: { type: array, items: { type: object, additionalProperties: true } }
+        '404': { $ref: '#/components/responses/Missing' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/urban/scenario/points:
+    get:
+      tags: [urban]
+      summary: Điểm của một kịch bản phủ xanh
+      parameters:
+        - { name: scenario, in: query, schema: { type: string, maxLength: 40 } }
+        - { name: model, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: delta_t, in: query, schema: { type: number } }
+      responses:
+        '200':
+          description: OK (luôn kèm `disclaimer`)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/CompactTable'
+                  - type: object
+                    required: [disclaimer]
+                    properties:
+                      status: { const: success }
+                      disclaimer: { type: string }
+        '404': { $ref: '#/components/responses/Missing' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/urban/heatwave:
+    get:
+      tags: [urban]
+      summary: Case study đợt nắng nóng mùa khô
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { const: success }
+                  episode: { type: [object, 'null'], additionalProperties: true }
+                  findings: { type: [string, 'null'] }
+                  by_date: { type: array, items: { type: object, additionalProperties: true } }
+                  metrics: { type: array, items: { type: object, additionalProperties: true } }
+                  hotspot_overlap: { type: array, items: { type: object, additionalProperties: true } }
+                  district: { type: array, items: { type: object, additionalProperties: true } }
+                  misses: { type: array, items: { type: object, additionalProperties: true } }
+                  point_dates: { type: array, items: { type: object, additionalProperties: true } }
+        '404': { $ref: '#/components/responses/Missing' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/urban/heatwave/points:
+    get:
+      tags: [urban]
+      summary: Điểm của một ngày trong đợt nóng
+      parameters:
+        - { name: date, in: query, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/CompactTable'
+                  - type: object
+                    properties:
+                      status: { const: success }
+        '404': { $ref: '#/components/responses/Missing' }
+        '500': { $ref: '#/components/responses/ServerError' }

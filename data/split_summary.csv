@@ -1,0 +1,5 @@
+tap,n_dong,ty_le_pct_trong_3_tap_thoi_gian,n_ngay_t,n_don_vi,t_min,t_max,delta_t_trung_binh
+Train,12737,75.38,28,37,2019-01-19,2023-12-16,52.77
+Validation,2405,14.23,6,36,2024-01-25,2024-03-22,35.64
+Test thời gian,1756,10.39,9,36,2025-02-04,2026-03-19,54.49
+Test không gian,669,,40,3,2019-01-19,2026-03-19,48.28

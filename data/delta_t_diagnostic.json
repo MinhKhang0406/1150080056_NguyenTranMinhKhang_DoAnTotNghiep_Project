@@ -1,0 +1,21 @@
+{
+  "created": "2026-12-09T01:55:46Z",
+  "eta2_month_on_delta_t": 0.1693819224191262,
+  "mean_delta_t_by_month_train": {
+    "1": 16.05043103448276,
+    "2": 45.78260069891484,
+    "3": 88.29799635701275,
+    "4": 247.0,
+    "7": 144.0,
+    "11": 16.0,
+    "12": 38.59371293001186
+  },
+  "val_rmse_base": 2.4175125699937756,
+  "val_rmse_perm_global": 2.90242409744177,
+  "val_rmse_perm_within_month": 2.438669868501903,
+  "rmse_increase_global": 0.4849115274479945,
+  "rmse_increase_within_month": 0.021157298508127198,
+  "n_perm": 5,
+  "verdict": "delta_t có vẻ chủ yếu làm PROXY CHO MÙA: hoán vị trong cùng tháng ảnh hưởng nhỏ hơn nhiều so với hoán vị toàn cục — nên ghi vào mục hạn chế và thử bỏ delta_t hoặc thay bằng cặp (tháng, delta_t).",
+  "pd_range_celsius": 0.6075539661893643
+}

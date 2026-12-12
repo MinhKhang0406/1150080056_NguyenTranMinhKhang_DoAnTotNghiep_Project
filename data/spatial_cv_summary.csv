@@ -1,0 +1,3 @@
+time_window,label,n_districts,n_rows,pooled_rmse_model,pooled_rmse_persistence,pooled_rmse_climatology,pooled_rmse_anomaly_persistence,pooled_rmse_damped_anomaly,district_rmse_mean,district_rmse_median,district_rmse_worst,worst_district,districts_beating_persistence,districts_beating_damped
+overlap,cùng giai đoạn,35,15750,2.9850166123974855,4.604286232299668,3.8979848031590985,4.269291421810191,3.485355429072202,3.0142181579244096,2.9325769545857567,4.912434719908375,BàRịa-VũngTàu / ChâuĐức,35,31
+future,sau giai đoạn,2,1799,6.495350963678402,7.2447694695904,4.572101073807801,7.995753924050546,6.3469404426419445,7.061490725983881,7.061490725983881,7.14949174791421,HồChíMinh / Quận10,2,0

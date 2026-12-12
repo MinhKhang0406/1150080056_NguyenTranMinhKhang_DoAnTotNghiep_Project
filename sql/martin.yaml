@@ -1,0 +1,15 @@
+# sql/martin.yaml — cấu hình Martin (https://maplibre.org/martin) phát vector tiles ô vuông từ hàm forecast_cells_tile
+# ⚠️ CHƯA chạy thử với Martin (sandbox chỉ thử được phần SQL: hàm trả MVT hợp lệ, giải mã được). Cú pháp theo tài liệu Martin; nếu phiên
+# bản của bạn đổi tên khoá, đối chiếu https://maplibre.org/martin/config-file.html. Chuỗi kết nối lấy từ biến môi trường DATABASE_URL.
+listen_addresses: "0.0.0.0:3000"
+
+postgres:
+  # Chỉ phát đúng một hàm — KHÔNG tự phát mọi bảng/hàm trong CSDL (CSDL còn bảng tài khoản đăng nhập).
+  auto_publish: false
+  functions:
+    forecast_cells_tile:
+      schema: public
+      function: forecast_cells_tile
+      minzoom: 7
+      maxzoom: 16
+      bounds: [105.6, 10.2, 107.6, 11.6]   # vùng TP.HCM mở rộng (gồm Bình Dương, Bà Rịa - Vũng Tàu)

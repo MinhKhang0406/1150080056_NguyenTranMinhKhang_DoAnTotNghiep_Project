@@ -1,0 +1,74 @@
+{
+  "created": "2026-12-09T01:55:03Z",
+  "columns": [
+    {
+      "column": "pred_Persistence",
+      "name": "Persistence",
+      "variant": "—",
+      "kind": "baseline"
+    },
+    {
+      "column": "pred_Climatology",
+      "name": "Climatology",
+      "variant": "—",
+      "kind": "baseline"
+    },
+    {
+      "column": "pred_Anomaly_persistence",
+      "name": "Anomaly persistence",
+      "variant": "—",
+      "kind": "baseline"
+    },
+    {
+      "column": "pred_Damped_anomaly",
+      "name": "Damped anomaly",
+      "variant": "—",
+      "kind": "baseline"
+    },
+    {
+      "column": "pred_XGBoost",
+      "name": "XGBoost",
+      "variant": "delta:base",
+      "kind": "ml"
+    },
+    {
+      "column": "pred_LightGBM",
+      "name": "LightGBM",
+      "variant": "delta:base",
+      "kind": "ml"
+    },
+    {
+      "column": "pred_CatBoost",
+      "name": "CatBoost",
+      "variant": "delta:base",
+      "kind": "ml"
+    },
+    {
+      "column": "pred_Random_Forest",
+      "name": "Random Forest",
+      "variant": "delta:base",
+      "kind": "ml"
+    }
+  ],
+  "damped_alpha": {
+    "1-3": 0.16815256720120697,
+    "4-8": 0.5435984240771149,
+    "9-16": 0.0,
+    ">16": 0.5316134998990011
+  },
+  "min_clim_n": 20,
+  "variants_run": [
+    "absolute:base",
+    "delta:base",
+    "anomaly:aug"
+  ],
+  "models_run": [
+    "xgb",
+    "lgbm",
+    "cat",
+    "rf"
+  ],
+  "max_train_rows": null,
+  "seed": 42,
+  "min_leaf": 50
+}

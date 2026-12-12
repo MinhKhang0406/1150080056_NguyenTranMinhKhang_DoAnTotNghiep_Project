@@ -1,0 +1,25 @@
+metric,method,scope,variant,n_obs,n_seasons_used,sen_slope_c_per_year,ci95_lo,ci95_hi,change_over_period_c,z,p,tau,lag1,p_autocorr,trend,trend_autocorr
+suhii,seasonal_mk_monthly,all,all_data,24,4.0,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+suhii,annual_anomaly_mk,all,all_data,0,,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+suhii,annual_anomaly_mk,dry,all_data,5,,-0.17510143160210234,-1.3722604506688174,1.0610504417429871,-0.8755071580105117,-0.7348469228349533,0.4624327264504764,-0.4,,0.4624327264504764,không có xu hướng,không có xu hướng
+suhii,annual_anomaly_mk,rainy,all_data,0,,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+suhii,seasonal_mk_monthly,all,excl_last_year,22,4.0,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+suhii,annual_anomaly_mk,all,excl_last_year,0,,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+suhii,annual_anomaly_mk,dry,excl_last_year,4,,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+suhii,annual_anomaly_mk,rainy,excl_last_year,0,,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+lst_urban_mean,seasonal_mk_monthly,all,all_data,24,4.0,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+lst_urban_mean,annual_anomaly_mk,all,all_data,0,,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+lst_urban_mean,annual_anomaly_mk,dry,all_data,5,,-0.19248473764465454,-1.1623971822550025,1.1320773247658995,-0.9624236882232727,-0.2449489742783178,0.8064959405073401,-0.2,,0.8064959405073401,không có xu hướng,không có xu hướng
+lst_urban_mean,annual_anomaly_mk,rainy,all_data,0,,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+lst_urban_mean,seasonal_mk_monthly,all,excl_last_year,22,4.0,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+lst_urban_mean,annual_anomaly_mk,all,excl_last_year,0,,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+lst_urban_mean,annual_anomaly_mk,dry,excl_last_year,4,,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+lst_urban_mean,annual_anomaly_mk,rainy,excl_last_year,0,,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+lst_rural_mean,seasonal_mk_monthly,all,all_data,24,4.0,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+lst_rural_mean,annual_anomaly_mk,all,all_data,0,,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+lst_rural_mean,annual_anomaly_mk,dry,all_data,5,,-0.011097802860127556,-0.6123317387070832,0.5718730528307597,-0.05548901430063778,0.0,1.0,0.0,,1.0,không có xu hướng,không có xu hướng
+lst_rural_mean,annual_anomaly_mk,rainy,all_data,0,,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+lst_rural_mean,seasonal_mk_monthly,all,excl_last_year,22,4.0,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+lst_rural_mean,annual_anomaly_mk,all,excl_last_year,0,,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+lst_rural_mean,annual_anomaly_mk,dry,excl_last_year,4,,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu
+lst_rural_mean,annual_anomaly_mk,rainy,excl_last_year,0,,,,,,,,,,,không đủ dữ liệu,không đủ dữ liệu

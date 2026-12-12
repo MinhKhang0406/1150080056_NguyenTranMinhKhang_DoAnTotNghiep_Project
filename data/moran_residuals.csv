@@ -1,0 +1,7 @@
+model,scenario,level,n_units,moran_i,z_mean,p_perm,share_p_lt_005,mean_points
+CatBoost,Validation,theo ngày,5,0.4328375389698815,21.902156569934483,,1.0,477.4
+CatBoost,Validation,bản đồ phần dư TB,133,0.34277168505485717,,0.002,,133.0
+CatBoost,Thời gian,theo ngày,5,0.4549566164271261,20.124848999018262,,1.0,346.0
+CatBoost,Thời gian,bản đồ phần dư TB,40,0.6784906144330776,,0.002,,40.0
+CatBoost,Không gian,theo ngày,8,0.2935544311480083,5.080320485455894,,0.875,42.875
+CatBoost,Không gian,bản đồ phần dư TB,107,0.26535046909005217,,0.002,,107.0

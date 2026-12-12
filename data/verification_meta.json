@@ -1,0 +1,35 @@
+{
+  "created": "2026-12-09T09:15:38Z",
+  "window": 4,
+  "max_rank": 2,
+  "max_horizon_days": 24,
+  "n_forecast_runs": 2,
+  "n_verified_pairs": 0,
+  "n_headline": 0,
+  "model": null,
+  "reference_rmse": null,
+  "drift": {
+    "status": "insufficient",
+    "ratio_vs_reference": null,
+    "beats_persistence": null,
+    "n_runs": 0,
+    "rolling_rmse": null,
+    "reference_rmse": null,
+    "retrain_recommended": false
+  },
+  "pending": [
+    {
+      "date_t": "2026-03-19",
+      "status": "expired",
+      "earliest_check": null
+    },
+    {
+      "date_t": "2026-11-22",
+      "status": "waiting",
+      "earliest_check": null
+    }
+  ],
+  "latest_forecast_t": "2026-11-22",
+  "latest_obs_date": null,
+  "valid_dates_source": "cache của 04 (cache_lst_dates + cache_lst + sampling_frame)"
+}

@@ -1,0 +1,32 @@
+group,check,status,detail
+raw,Schema,PASS,"17,959 dòng, 46 ngày t, 3,404 điểm, đủ 25 cột"
+raw,Không NaN ở feature/nhãn,PASS,11 cột sạch
+raw,"Không trùng (point_id, date_t)",PASS,mỗi điểm-ngày đúng 1 dòng
+raw,delta_t = date_target − date_t,PASS,"khớp 17,959/17,959 dòng"
+raw,Nhãn SAU ngày t (không rò rỉ thời gian),PASS,date_target > date_t ở mọi dòng
+raw,Nhãn là ngày hợp lệ liền kề,PASS,"46 cặp (t, t') đều liền kề trong 58 ngày hợp lệ (ngưỡng độ phủ 0.101, suy ra từ ngày có độ phủ thấp nhất được dùng)"
+raw,ERA5 lệch giờ chụp <= 60 phút,PASS,"max = 14.4 phút, trung vị 13.9"
+raw,S2 không nhìn quá ngày nhãn,PASS,"fwd_eff <= delta_t−1 ở mọi dòng (cửa sổ S2: lùi 3 ngày, tiến yêu cầu 0)"
+raw,Khoảng giá trị vật lý,PASS,LST 20.6..58.0 °C | NDVI -1.00..0.97 | Temp_2m 25.2..31.7 °C | ST_QA <= 3.0 K
+vị trí / hệ tọa độ,lon/lat trong khung ranh giới,PASS,"3,404 điểm trong lon[106.33,107.57] lat[10.32,11.50]"
+vị trí / hệ tọa độ,Tọa độ khớp sampling_frame.csv,PASS,"3,404/3,404 điểm trùng khung (sai số < 1e-6°)"
+vị trí / hệ tọa độ,Điểm nằm trong đúng quận/huyện được gán (UTM 48N),PASS,"3,404/3,404 điểm nằm trong polygon của đơn vị mình"
+vị trí / hệ tọa độ,Tên đơn vị khớp ranh giới hiện tại,PASS,"district_idx ↔ (ADM1_NAME, ADM2_NAME) khớp"
+khớp cache,Dòng ghép khớp cache (mẫu ngẫu nhiên),PASS,"3,000 dòng × (LST_t, LST_target, ST_QA, NDVI, NDBI, NDWI, ERA5…) khớp cache từng giá trị"
+raw,Chuỗi t→t'→t'' nhất quán,PASS,"5,902 (điểm, ngày) LST_target(cặp trước) == LST_t(cặp sau)"
+raw,Phân phối delta_t,INFO,"min=1 trung vị=16 max=320; delta_t=1 chiếm 0.2% (cặp 2 path liền kề) | đếm: {1: 40, 7: 178, 8: 4269, 9: 46, 16: 5592, 23: 5, 24: 2358, 25: 43}"
+raw,Mỗi đơn vị có dữ liệu,PASS,"40/40 đơn vị có dòng (min=64 trung vị=455 max=1,004)"
+bằng chứng thống kê,NDVI–LST_t tương quan âm (mỗi ngày),PASS,"trung vị r = -0.31, 85% số ngày r<0 (33 ngày)"
+bằng chứng thống kê,LST_t–LST_target hơn hẳn ghép ngẫu nhiên,PASS,trung vị r thật = 0.88 so với r ghép ngẫu nhiên (bách phân vị 99) = 0.13 (33 ngày)
+bằng chứng thống kê,ERA5 Temp_2m đồng pha với LST trung bình ngày,PASS,r thô = 0.49; r phần dư sau khi bỏ chu kỳ mùa = 0.28 (lệch 1 kỳ ảnh: 0.20; 46 ngày)
+bằng chứng thống kê,Vùng xây dựng nóng hơn vùng thực vật,PASS,"LST_t trung vị: xây dựng − thực vật = +2.87 °C (n=5,774 / 11,556)"
+bằng chứng thống kê,Bước nhảy |LST_target − LST_t| > 15 °C,PASS,0.08% dòng (trung vị |Δ| = 3.4 °C)
+bằng chứng thống kê,Cờ Moran cục bộ,INFO,18.17% dòng bị cờ (chỉ báo cáo)
+chia tập,Kích thước các tập,INFO,"train=12,737, val=2,405, test_temporal=1,756, test_spatial=669"
+chia tập,"Mốc năm: Train nhãn <= 2023, Val = 2024, Test >= 2025",PASS,đúng mốc ở cả 3 tập (xét cả ngày t lẫn ngày nhãn)
+chia tập,Không rò rỉ nhãn qua mốc chia,PASS,Train nhãn tối đa 2023-12-17 < Val t tối thiểu 2024-01-25
+chia tập,Test không gian tách hẳn khỏi Train/Val/Test thời gian,PASS,"3 đơn vị giữ riêng: ['CầnGiờ', 'CủChi', 'DầuTiếng']"
+chia tập,"Không trùng (point_id, date_t) giữa các tập",PASS,mỗi dòng thuộc đúng 1 tập
+chia tập,Cân đối số dòng,INFO,"raw 17,959 → các tập 17,567; bị loại (purge qua mốc chia / cờ Moran nếu bật) 392 (2.18%)"
+chia tập,Lệch phân phối nhãn giữa các tập,INFO,train 38.1°C / delta_t 52.8 | val: 38.1°C / delta_t 35.6 | test_temporal: 40.0°C / delta_t 54.5 | test_spatial: 33.2°C / delta_t 48.3
+ảnh,Ảnh chồng lớp,INFO,"đã lưu ../data\qa_overlay_2020-01-22.png — nhìn: điểm xanh phải phủ đúng trong ranh giới, LST cao ở lõi đô thị/thấp ở rừng-mặt nước, NDVI–LST dốc xuống"

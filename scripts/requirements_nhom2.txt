@@ -1,0 +1,5 @@
+# Nhóm 2 (17–21) KHÔNG cần gói mới so với requirements.txt của đồ án + requirements_nhom1.txt.
+# Dùng: pandas, numpy, scipy, matplotlib, geopandas, sqlalchemy, geoalchemy2, psycopg2-binary (đã có) và các gói của nhóm 1 (lightgbm, catboost, optuna).
+# Tuỳ chọn — chỉ để chạy tests/test_urban_utils.py đối chiếu Mann-Kendall với thư viện độc lập:
+#     pip install pymannkendall
+# esda + libpysal (đã có) dùng để đối chiếu Gi* ở 17; thiếu thì 17 bỏ qua bước đối chiếu, vẫn chạy.

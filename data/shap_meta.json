@@ -1,0 +1,82 @@
+{
+  "created": "2026-12-09T09:15:55Z",
+  "model": "CatBoost|delta:base",
+  "model_key": "cat",
+  "base_kind": "delta",
+  "base_kind_text": "Mô hình dự báo MỨC THAY ĐỔI so với LST hiện tại; điểm xuất phát = LST tại t + thay đổi trung bình.",
+  "features": [
+    {
+      "name": "LST_t",
+      "label": "Nhiệt độ bề mặt hiện tại (LST tại t)",
+      "unit": "°C"
+    },
+    {
+      "name": "NDVI",
+      "label": "Độ xanh thảm thực vật (NDVI)",
+      "unit": ""
+    },
+    {
+      "name": "NDBI",
+      "label": "Mức xây dựng (NDBI)",
+      "unit": ""
+    },
+    {
+      "name": "NDWI",
+      "label": "Độ ẩm / mặt nước (NDWI)",
+      "unit": ""
+    },
+    {
+      "name": "Temp_2m",
+      "label": "Nhiệt độ không khí 2 m (ERA5)",
+      "unit": "°C"
+    },
+    {
+      "name": "Precip",
+      "label": "Lượng mưa (ERA5)",
+      "unit": "mm"
+    },
+    {
+      "name": "Humidity",
+      "label": "Độ ẩm không khí (ERA5)",
+      "unit": "%"
+    },
+    {
+      "name": "Wind",
+      "label": "Tốc độ gió (ERA5)",
+      "unit": "m/s"
+    },
+    {
+      "name": "Solar",
+      "label": "Bức xạ mặt trời (ERA5)",
+      "unit": "W/m²"
+    },
+    {
+      "name": "delta_t",
+      "label": "Khoảng dự báo δt (ngày)",
+      "unit": "ngày"
+    }
+  ],
+  "groups": {
+    "Trạng thái nhiệt hiện tại": [
+      "LST_t"
+    ],
+    "Khí hậu mùa tại ngày dự báo": [],
+    "Thảm phủ / đô thị": [
+      "NDVI",
+      "NDBI",
+      "NDWI"
+    ],
+    "Thời tiết (ERA5)": [
+      "Temp_2m",
+      "Precip",
+      "Humidity",
+      "Wind",
+      "Solar"
+    ],
+    "Khoảng dự báo": [
+      "delta_t"
+    ]
+  },
+  "max_additivity_error": 0.0,
+  "note": "SHAP giải thích điểm dự báo của mô hình, không phải quan hệ nhân quả ngoài đời thực."
+}

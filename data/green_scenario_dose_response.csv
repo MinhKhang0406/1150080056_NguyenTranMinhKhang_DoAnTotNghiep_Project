@@ -1,0 +1,9 @@
+model,delta_t,multiplier,d_ndvi,n_affected,n_fixed_set,share_extrapolated,share_flagged_any_dose,mean_d_A,mean_d_B,mean_d_A_all,mean_d_B_all,note
+CatBoost|delta:base,8.0,0.0,0.0,186,170,0.086,0.086,0.0,0.0,0.0,0.0,"kịch bản thống kê, không nhân quả"
+CatBoost|delta:base,8.0,0.25,0.025,186,170,0.086,0.086,0.0,-0.0782,0.0,-0.0783,"kịch bản thống kê, không nhân quả"
+CatBoost|delta:base,8.0,0.5,0.05,186,170,0.086,0.086,0.0,-0.1572,0.0,-0.1575,"kịch bản thống kê, không nhân quả"
+CatBoost|delta:base,8.0,0.75,0.075,186,170,0.086,0.086,0.0,-0.2354,0.0,-0.2357,"kịch bản thống kê, không nhân quả"
+CatBoost|delta:base,8.0,1.0,0.1,186,170,0.086,0.086,0.0,-0.3132,0.0,-0.3137,"kịch bản thống kê, không nhân quả"
+CatBoost|delta:base,8.0,1.5,0.15,186,170,0.086,0.086,0.0,-0.4674,0.0,-0.4683,"kịch bản thống kê, không nhân quả"
+CatBoost|delta:base,8.0,2.0,0.2,186,170,0.086,0.086,0.0,-0.6224,0.0,-0.6225,"kịch bản thống kê, không nhân quả"
+CatBoost|delta:base,8.0,3.0,0.3,186,170,0.086,0.086,0.0,-0.9253,0.0,-0.9267,"kịch bản thống kê, không nhân quả"

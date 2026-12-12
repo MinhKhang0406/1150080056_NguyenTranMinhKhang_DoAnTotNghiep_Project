@@ -1,0 +1,40 @@
+{
+  "season_year": 2026,
+  "season_window": [
+    "2025-12-01",
+    "2026-04-30"
+  ],
+  "mu": -0.5984395112404077,
+  "sigma": 2.079039704455779,
+  "z_thr": 1.0,
+  "threshold_anom_c": 1.4806001932153712,
+  "n_dates_in_window": 1,
+  "reference": "11 ngày mùa khô <= 2023-12-31",
+  "detected": false,
+  "manual": false,
+  "start": "2026-01-22",
+  "end": "2026-01-22",
+  "dates": [
+    "2026-01-22"
+  ],
+  "n_runs_found": 0,
+  "warning": "Không ngày nào vượt ngưỡng; lấy ngày dị thường lớn nhất làm 'đợt' — kết luận yếu.",
+  "peak_anom_c": -2.248333745813904,
+  "mean_anom_c": -2.248333745813904,
+  "peak_rank_among_dry_dates": 14,
+  "n_dry_dates_all_years": 16,
+  "temp2m_anom_mean": -0.5687158177819853,
+  "model": "CatBoost|delta:base",
+  "method": "cqr",
+  "splits": [
+    "test_temporal"
+  ],
+  "created": "2026-12-09T01:56:40Z",
+  "n_eval_rows_total": 1756,
+  "n_rows_by_category": {
+    "": 1751,
+    "recovery": 5
+  },
+  "interval": null,
+  "definition_note": "Đợt nóng định nghĩa từ dị thường LST trên ngày Landsat, không phải tiêu chí khí tượng chính thức; chỉ là ca minh hoạ."
+}

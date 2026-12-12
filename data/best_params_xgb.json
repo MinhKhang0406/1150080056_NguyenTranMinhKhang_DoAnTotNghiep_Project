@@ -1,0 +1,21 @@
+{
+  "created": "2026-12-09T01:55:33Z",
+  "variant": "delta:base",
+  "best_params": {
+    "max_depth": 3,
+    "learning_rate": 0.0180923735054168,
+    "min_child_weight": 13,
+    "subsample": 0.8921381477592564,
+    "colsample_bytree": 0.9321248358715484,
+    "reg_lambda": 0.6690845759903965,
+    "reg_alpha": 0.026123897990024136,
+    "gamma": 0.6522947978773922
+  },
+  "walk_forward_rmse": 3.6849454405257283,
+  "default_walk_forward_rmse": 3.8677514052304804,
+  "n_trials": 40,
+  "folds": 3,
+  "seed": 42,
+  "final_n_trees": 13,
+  "max_train_rows": null
+}

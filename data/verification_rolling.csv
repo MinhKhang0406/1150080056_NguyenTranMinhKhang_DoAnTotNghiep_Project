@@ -1,0 +1,1 @@
+date_t,date_obs,source,status,msg,delta_actual,obs_rank,model_v2,interval_method,n_forecast,n_verified,obs_coverage,rmse,mae,bias,r2,corr,mean_obs,mean_pred,coverage,nominal_coverage,mean_width,rmse_persistence,mae_persistence,rmse_climatology,skill_vs_persistence,skill_vs_climatology,delta_t_out_of_range,verified_at

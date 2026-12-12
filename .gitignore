@@ -1,0 +1,14 @@
+# Nhóm 3 — những thứ KHÔNG nên commit (bản gốc repo chưa có .gitignore ở thư mục này)
+node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.env.*
+!.env.example
+data-seed.tar.gz
+# báo cáo/dấu vân tay do run_all.py sinh ra mỗi lần chạy (đã có trong artifact của GitHub Actions)
+data/run_report.json
+data/.run_all_state.json
+.neon
